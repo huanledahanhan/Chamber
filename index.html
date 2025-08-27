@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>和平精英海岛地图密室位置查看器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background-color: #1a1a2e;
+            color: #e6e6e6;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 15px;
+            background: linear-gradient(to right, #16213e, #0f3460);
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            color: #4cc9f0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            margin-bottom: 10px;
+        }
+        
+        .description {
+            font-size: 1.1rem;
+            max-width: 800px;
+            margin: 0 auto;
+            color: #b8b8b8;
+        }
+        
+        .map-container {
+            position: relative;
+            margin: 0 auto;
+            max-width: 1000px;
+            background-color: #0d1930;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        }
+        
+        #map-image {
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+            display: block;
+        }
+        
+        .location-point {
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            background-color: #ff4655;
+            border: 3px solid #fff;
+            border-radius: 50%;
+            cursor: pointer;
+            transform: translate(-50%, -50%);
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(255, 70, 85, 0.7);
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            color: white;
+        }
+        
+        .location-point:hover {
+            transform: translate(-50%, -50%) scale(1.3);
+            background-color: #4cc9f0;
+            box-shadow: 0 0 15px rgba(76, 201, 240, 0.9);
+        }
+        
+        .location-point.active {
+            transform: translate(-50%, -50%) scale(1.3);
+            background-color: #4cc9f0;
+            box-shadow: 0 0 15px rgba(76, 201, 240, 0.9);
+        }
+        
+        .tooltip {
+            position: absolute;
+            background-color: rgba(13, 25, 48, 0.95);
+            border: 2px solid #4cc9f0;
+            border-radius: 10px;
+            padding: 10px;
+            max-width: 300px;
+            z-index: 100;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            display: none;
+        }
+        
+        .tooltip-image {
+            width: 100%;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        
+        .tooltip-title {
+            font-weight: bold;
+            color: #4cc9f0;
+            margin-bottom: 5px;
+            text-align: center;
+        }
+        
+        .instructions {
+            text-align: center;
+            margin-top: 20px;
+            color: #7a7a8c;
+            font-size: 1rem;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            color: #5d5d6e;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .description {
+                font-size: 0.9rem;
+            }
+            
+            .location-point {
+                width: 28px;
+                height: 28px;
+                font-size: 12px;
+            }
+            
+            .tooltip {
+                max-width: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>和平精英海岛地图密室位置查看器</h1>
+            <p class="description">探索海岛地图中的15个密室位置。将鼠标悬停或点击地图上的标记点查看每个密室的详细图片。</p>
+        </header>
+        
+        <div class="map-container">
+            <img src="hd.png" alt="和平精英海岛地图" id="map-image">
+            <!-- 密室位置点将由JavaScript动态添加 -->
+        </div>
+        
+        <p class="instructions">提示：点击标记点可以固定查看密室图片，点击其他位置可关闭</p>
+    </div>
+    
+    <footer>
+        <p>© 2023 和平精英海岛地图密室位置查看器 | 仅供游戏爱好者参考</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const mapContainer = document.querySelector('.map-container');
+            const mapImage = document.getElementById('map-image');
+            
+            // 基于1199x1199分辨率的密室位置数据
+            const locations = [
+                { id: 1, x: 220, y: 270, title: 'Z城右下密室' },
+                { id: 2, x: 380, y: 340, title: 'G港右上密室' },
+                { id: 3, x: 610, y: 300, title: 'S城正下密室' },
+                { id: 4, x: 760, y: 120, title: '天文台左上密室' },
+                { id: 5, x: 930, y: 320, title: 'Y城右上密室' },
+                { id: 6, x: 790, y: 510, title: '冠军基地密室' },
+                { id: 7, x: 970, y: 720, title: '核电站左下密室' },
+                { id: 8, x: 685, y: 650, title: '农场左下密室' },
+                { id: 9, x: 830, y: 970, title: 'N港左下密室' },
+                { id: 10, x: 650, y: 860, title: '军事基地正上密室' },
+                { id: 11, x: 490, y: 970, title: '军事基地左边密室' },
+                { id: 12, x: 410, y: 760, title: '渔村上方密室' },
+                { id: 13, x: 200, y: 810, title: '矿场左边密室' },
+                { id: 14, x: 230, y: 520, title: '战地医院密室' },
+                { id: 15, x: 460, y: 550, title: '废墟左下密室' }
+            ];
+            
+            // 创建并添加位置点
+            locations.forEach(location => {
+                const point = document.createElement('div');
+                point.className = 'location-point';
+                
+                // 计算百分比位置（基于1199x1199分辨率）
+                point.style.left = (location.x / 1199 * 100) + '%';
+                point.style.top = (location.y / 1199 * 100) + '%';
+                
+                point.dataset.id = location.id;
+                point.dataset.title = location.title;
+                
+                // 添加序号
+                point.textContent = location.id;
+                
+                point.addEventListener('mouseover', showTooltip);
+                point.addEventListener('mouseout', hideTooltip);
+                point.addEventListener('click', activatePoint);
+                
+                mapContainer.appendChild(point);
+            });
+            
+            // 创建提示框
+            const tooltip = document.createElement('div');
+            tooltip.className = 'tooltip';
+            document.body.appendChild(tooltip);
+            
+            // 显示提示框函数
+            function showTooltip(e) {
+                const point = e.target;
+                const id = point.dataset.id;
+                const title = point.dataset.title;
+                
+                tooltip.innerHTML = `
+                    <img src="${id}.png" alt="${title}" class="tooltip-image">
+                    <div class="tooltip-title">${title}</div>
+                `;
+                
+                tooltip.style.display = 'block';
+                positionTooltip(e);
+            }
+            
+            // 隐藏提示框函数
+            function hideTooltip() {
+                // 只有当没有激活的点时才隐藏提示框
+                if (!document.querySelector('.location-point.active')) {
+                    tooltip.style.display = 'none';
+                }
+            }
+            
+            // 定位提示框
+            function positionTooltip(e) {
+                const x = e.pageX;
+                const y = e.pageY;
+                const ttWidth = tooltip.offsetWidth;
+                const ttHeight = tooltip.offsetHeight;
+                const windowWidth = window.innerWidth;
+                const windowHeight = window.innerHeight;
+                
+                let posX = x + 20;
+                let posY = y + 20;
+                
+                // 确保提示框不会超出窗口右边界
+                if (posX + ttWidth > windowWidth) {
+                    posX = x - ttWidth - 20;
+                }
+                
+                // 确保提示框不会超出窗口下边界
+                if (posY + ttHeight > windowHeight) {
+                    posY = y - ttHeight - 20;
+                }
+                
+                tooltip.style.left = posX + 'px';
+                tooltip.style.top = posY + 'px';
+            }
+            
+            // 激活点（点击时）
+            function activatePoint(e) {
+                // 移除所有点的active类
+                document.querySelectorAll('.location-point').forEach(point => {
+                    point.classList.remove('active');
+                });
+                
+                // 为当前点添加active类
+                e.target.classList.add('active');
+                
+                // 显示工具提示
+                showTooltip(e);
+                
+                // 添加文档点击事件监听器以关闭提示
+                document.addEventListener('click', closeTooltipOnClick);
+                e.stopPropagation();
+            }
+            
+            // 点击文档其他位置关闭提示
+            function closeTooltipOnClick(e) {
+                if (!e.target.closest('.location-point') && !e.target.closest('.tooltip')) {
+                    tooltip.style.display = 'none';
+                    document.querySelectorAll('.location-point').forEach(point => {
+                        point.classList.remove('active');
+                    });
+                    document.removeEventListener('click', closeTooltipOnClick);
+                }
+            }
+            
+            // 鼠标移动时更新提示框位置
+            document.addEventListener('mousemove', function(e) {
+                if (tooltip.style.display === 'block') {
+                    positionTooltip(e);
+                }
+            });
+            
+            // 图片加载错误处理
+            document.querySelectorAll('.tooltip-image').forEach(img => {
+                img.onerror = function() {
+                    this.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iIzMzMyIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBkeT0iLjM1ZW0iIGZpbGw9IiM4ODgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtc2l6ZT0iMTgiPua1i+ivleWbvueJhzwvdGV4dD48L3N2Zz4=';
+                    this.alt = '图片加载失败';
+                };
+            });
+        });
+    </script>
+</body>
+</html>
